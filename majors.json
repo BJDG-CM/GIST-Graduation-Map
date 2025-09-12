@@ -1,0 +1,110 @@
+{
+  "GIST 기초과정": {
+    "description": "모든 GIST 학생에게 적용되는 졸업 요건입니다.",
+    "rules": {
+      "총 졸업학점": {
+        "type": "credit",
+        "credits": 130,
+        "prefix": "",
+        "note": "총 130학점 이상 이수해야 졸업이 가능합니다."
+      },
+      "필수 지정과목": {
+        "type": "mandatory",
+        "courses": ["GS1001", "GS1607", "GS2652", "GS1901", "UC0902"],
+        "note": "'미적분학과 응용', '학술영어', '영어 II', 'GIST 새내기', 'GIST 전공탐색'는 반드시 이수해야 합니다."
+      },
+      "수학 선택 (택 1)": {
+        "type": "chooseXOf",
+        "count": 1,
+        "courses": ["GS2001", "GS2002", "GS2004"],
+        "note": "'다변수해석학', '미분방정식', '선형대수학' 중 1과목을 선택해야 합니다."
+      },
+      "기초 과학 (택 3)": {
+        "type": "chooseXOf",
+        "count": 3,
+        "courses": [
+          ["GS1401"],
+          ["GS1301", "GS1302"],
+          ["GS1101", "GS1104"],
+          ["GS1201"]
+        ],
+        "note": "'컴퓨터 프로그래밍', '생물학/인간생물학', '일반물리학/고급일반물리학', '일반화학' 그룹 중 3개 그룹의 과목을 이수해야 합니다."
+      },
+      "과학 연계 실험": {
+        "type": "conditional",
+        "pairs": {
+          "GS1101": "GS1111",
+          "GS1104": "GS1111",
+          "GS1201": "GS1211",
+          "GS1301": "GS1311",
+          "GS1302": "GS1311"
+        },
+        "note": "기초 과학 과목을 이수했다면, 그에 해당하는 실험 과목도 반드시 이수해야 합니다."
+      },
+      "글쓰기 (택 1)": {
+        "type": "chooseXOf",
+        "count": 1,
+        "courses": ["GS1512", "GS1535"],
+        "note": "지정된 글쓰기 과목 중 1개를 선택해야 합니다."
+      },
+      "SW 기초 (조건부)": {
+        "type": "waiver",
+        "course": "GS1490",
+        "waivedBy": "GS1401",
+        "note": "'SW기초와 코딩(GS1490)'은 필수지만, '컴퓨터 프로그래밍(GS1401)'을 이수하면 면제됩니다."
+      },
+      "예체능": {
+        "type": "artsAndPE",
+        "arts_count": 2,
+        "pe_count": 2,
+        "note": "예술(음악/미술) 2과목, 체육 2과목을 이수해야 합니다."
+      },
+      "인문사회 (HS)": {
+        "type": "hsCategoryCredit",
+        "total_credits": 24,
+        "categories": {
+          "HUS": 6,
+          "PPE": 6,
+          "GSC": 0
+        },
+        "note": "교양 24학점 이상 이수 (HUS 6학점, PPE 6학점 반드시 포함)."
+      }
+    }
+  },
+  "신소재공학과": {
+    "required": ["MA2101", "MA2102", "MA2103", "MA2104", "MA3104", "MA3105"],
+    "major_credits_required": 30
+  },
+  "기계로봇공학과": {
+    "required": ["MC2100", "MC2101", "MC2102", "MC2103", "MC3106", "MC3107"],
+    "major_credits_required": 36
+  },
+  "전기전자컴퓨터공학과": {
+    "required": ["EC3101", "EC3102"],
+    "major_credits_required": 36
+  },
+  "반도체공학과": {
+    "required": ["SE1101", "SE2101", "SE2102", "SE2201", "SE2103", "SE2104", "SE2105", "SE3101"],
+    "major_credits_required": 36
+  },
+  "물리광과학과": {
+    "required": ["PS2101", "PS2102", "PS2103", "PS3103", "PS3104", "PS3105", "PS3106", "PS3107"],
+    "major_credits_required": 36
+  },
+  "화학과": {
+    "required": ["CH2101", "CH3104", "CH2103", "CH2104", "CH2105", "CH3106", "CH3107"],
+    "major_credits_required": 36
+  },
+  "환경에너지공학과": {
+    "required": ["EV3101", "EV3106", "EV3111", "EV4106", "EV4107"],
+    "major_credits_required": 36
+  },
+  "생명과학과": {
+    "required": ["BS2102", "BS2103", "BS2104", "BS3101", "BS3105", "BS3112"],
+    "major_credits_required": 36
+  },
+  "수리과학과": {
+    "required": ["MM2001", "MM2002", "MM2004", "MM2011", "MM3101", "MM3201", "MM3203", "MM4901", "MM2701"],
+    "major_credits_required": 36
+  }
+}

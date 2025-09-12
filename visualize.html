@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="alternate icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <title>선이수 과목 관계도</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+         /* 기본 레이아웃 설정 */
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+        body { display: flex; flex-direction: column; }
+        main { flex-grow: 1; display: flex; flex-direction: column; }
+         /* 그래프 그려지는 공간 무늬 */
+        .graph-canvas { background-color: #f9fafb; background-image: radial-gradient(#d1d5db 0.8px, transparent 0.8px); background-size: 16px 16px; border: 1px solid #e5e7eb; }
+        #mermaid-container svg { width: 100%; height: 100%; }
+         /* 로딩 표시 */
+        .loader { border: 5px solid #f3f3f3; border-top: 5px solid #4f46e5; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 2rem auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <header class="p-4 bg-white shadow-md z-10">
+        <div class="max-w-screen-xl mx-auto flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">선이수 과목 관계도</h1>
+                <p class="text-sm text-gray-500">학과 선택 후 드래그 & 휠로 탐색</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="w-80">
+                    <select id="dept-filter" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="">-- 학과를 선택하세요 --</option>
+                    
+                    </select>
+                </div>
+                <a href="index.html" class="flex-shrink-0 bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors">
+                    &larr; 돌아가기
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="p-4 pt-0">
+        <div id="mermaid-container" class="graph-canvas w-full h-full rounded-lg shadow-inner flex justify-center items-center">
+            <p class="text-gray-500 text-center text-lg">학과를 선택하면 이곳에 그래프가 표시됩니다!</p>
+        </div>
+    </main>
+    
+    <div id="pdf-modal" class="fixed inset-0 bg-black bg-opacity-75 z-50 hidden items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl h-full max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center p-4 border-b">
+                <h3 id="modal-title" class="text-lg font-semibold text-gray-800">강의계획서</h3>
+                <button id="modal-close-btn" class="text-2xl font-bold text-gray-500 hover:text-gray-900">&times;</button>
+            </div>
+            <div class="flex-grow p-1">
+                <iframe id="pdf-iframe" class="w-full h-full border-0" src=""></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+    
+    <script>
+        (function() {
+            const mermaidContainer = document.getElementById('mermaid-container');
+            const deptFilter = document.getElementById('dept-filter');
+            let allCourses = []; // 과목 데이터 배열
+            let courseMap = new Map(); // 과목 코드로 정보 찾는 MAP
+            let panZoomInstance = null;
+            // PDF MODAL 관련 요소 - 업데이트 예정
+            const pdfModal = document.getElementById('pdf-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const pdfIframe = document.getElementById('pdf-iframe');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+
+            // Mermaid가 호출 함수 객체 할당
+            window.openPdfModal = (courseCode) => {
+                const course = courseMap.get(courseCode);
+                if (course) {
+                    modalTitle.textContent = `${course.course_name} (${course.course_code}) 강의계획서`;
+                } else {
+                    modalTitle.textContent = `${courseCode} 강의계획서`;
+                }
+                pdfIframe.src = `./syllabus/${courseCode}.pdf`; // PDF 파일 경로 설정
+                pdfModal.classList.remove('hidden'); // 모달 보여줌
+                pdfModal.classList.add('flex'); 
+            };
+
+            const closePdfModal = () => {
+                pdfModal.classList.add('hidden');
+                pdfModal.classList.remove('flex');
+                pdfIframe.src = 'about:blank'; // 메모리 누수 방지
+            };
+            // 닫기 버튼이나 모달 어두운 영역 클릭 시 닫히도록
+            modalCloseBtn.addEventListener('click', closePdfModal);
+            pdfModal.addEventListener('click', (e) => {
+                if (e.target === pdfModal) closePdfModal();
+            });
+            // HTML 로드되면 초기 설정
+            document.addEventListener('DOMContentLoaded', initialize);
+
+            async function initialize() {
+                if (typeof mermaid === 'undefined') {
+                    mermaidContainer.innerHTML = `<p class="text-red-500 text-center">오류: 라이브러리 로딩 실패.</p>`;
+                    return;
+                }
+                // MERMAID 초기화
+                mermaid.initialize({ startOnLoad: false, theme: 'forest' }); // 수동 렌더링
+                
+                try {
+                    // courses.json 호출
+                    const response = await fetch('./courses.json');
+                    if (!response.ok) throw new Error('courses.json 로딩 실패');
+                    allCourses = await response.json();
+                    // 과목 데이터 coursemap에 저장
+                    allCourses.forEach(c => courseMap.set(c.course_code, c));
+                    // 학과 선택 메뉴 채움
+                    populateDepartmentFilter();
+                } catch (error) {
+                    mermaidContainer.innerHTML = `<p class="text-red-500 text-center">오류: ${error.message}</p>`;
+                }
+            }
+            // 학과 선택 메뉴 동적으로 생성
+            function populateDepartmentFilter() {
+                // 중복 제거, 순서 정렬(가-하)
+                const departments = [...new Set(allCourses.map(c => c.department).filter(Boolean))].sort();
+                departments.forEach(dept => {
+                    const option = new Option(dept, dept);
+                    deptFilter.add(option);
+                });
+            }
+            // 그래프 생성 메인 함수
+            async function generateGraph(selectedDept) {
+                if (!selectedDept) return; // 학과 선택 시 종료
+                // 생성되었던 그래프 지우기
+                if (panZoomInstance) panZoomInstance.destroy();
+                // 로딩 중 표시 띄우기
+                mermaidContainer.innerHTML = '<div class="loader"></div><p class="text-center text-gray-600">그래프를 생성하는 중입니다...</p>';
+                // 브라우저 로딩 UI 렌더링 시간 대기
+                await new Promise(resolve => setTimeout(resolve, 50));
+
+                try {
+                    const isAll = selectedDept === 'ALL';
+                    // 선택 학과 과목을 CORE 노드로 지정
+                    const coreCodes = new Set(isAll ? allCourses.map(c => c.course_code) : allCourses.filter(c => c.department === selectedDept).map(c => c.course_code));
+                    const nodesToDraw = new Map(); // 노드 저장 MAP
+                    coreCodes.forEach(code => nodesToDraw.set(code, 'core'));
+
+                    const addRelatedNodes = (courseCodes, type) => { // 타학과 노드 추가
+                        courseCodes.forEach(code => {
+                            const course = courseMap.get(code);
+                            if (course?.prerequisites) {
+                                course.prerequisites.flat().forEach(p => {
+                                    if(p && !nodesToDraw.has(p)) nodesToDraw.set(p, type);
+                                });
+                            }
+                        });
+                    };
+                    // CORE 과목 선이수 추가
+                    addRelatedNodes(coreCodes, 'prereq');
+                    // CORE 과목 후이수 추가
+                    allCourses.forEach(course => {
+                        if (course.prerequisites) {
+                           if (course.prerequisites.flat().some(p => coreCodes.has(p))) {
+                               if (!nodesToDraw.has(course.course_code)) nodesToDraw.set(course.course_code, 'postreq');
+                           }
+                        }
+                    });
+                    // MERMAID 그래프 생성(보라, 회색, 초록)
+                    let graphDefinition = `graph TD;
+                        classDef core fill:#8b5cf6,stroke:#7c3aed,color:#fff; 
+                        classDef prereq fill:#e5e7eb,stroke:#6b7280,color:#1f2937;
+                        classDef postreq fill:#dcfce7,stroke:#16a34a,color:#14532d;
+                    `;
+                    // 과목 노드 정의
+                    nodesToDraw.forEach((type, code) => {
+                        const course = courseMap.get(code);
+                        const nodeName = course ? course.course_name.replace(/"/g, '#quot;') : code;
+                        // 노드 모양 정의
+                        graphDefinition += `\n    ${code}("${nodeName}<br><span style='font-size:10px;'>${code}</span>");`;
+                        // 노드 스타일 정의
+                        graphDefinition += `\n    class ${code} ${type};`;
+                        // 노드 클릭 이벤트 연결 -> PDF OPEN
+                        graphDefinition += `\n    click ${code} call openPdfModal("${code}")`;
+                    });
+                    // 노드 간 연결 화살표 정의
+                    nodesToDraw.forEach((type, code) => {
+                        const course = courseMap.get(code);
+                        if (course?.prerequisites?.length > 0) {
+                            course.prerequisites.flat().forEach(prereqCode => {
+                                if(prereqCode && nodesToDraw.has(prereqCode)) {
+                                    graphDefinition += `\n    ${prereqCode} --> ${code};`;
+                                }
+                            });
+                        }
+                    });
+                    // 확대, 축소 기능
+                    const { svg } = await mermaid.render('graphDiv', graphDefinition);
+                    mermaidContainer.innerHTML = svg;
+                    
+                    panZoomInstance = svgPanZoom('#mermaid-container svg', {
+                        zoomEnabled: true, controlIconsEnabled: true, fit: true, center: true, minZoom: 0.1, maxZoom: 10, contain: true
+                    });
+                    // 그래프 크기 브라우저 크기에 맞추기
+                     window.addEventListener('resize', () => {
+                        panZoomInstance.resize();
+                        panZoomInstance.fit();
+                        panZoomInstance.center();
+                     });
+
+                } catch (error) {
+                    console.error('그래프 생성 오류:', error);
+                    mermaidContainer.innerHTML = `<p class="text-red-500 text-center">그래프 렌더링 중 오류가 발생했습니다.</p>`;
+                }
+            }
+            // 학과 선택 변경 시 그래프 다시 그리기
+            deptFilter.addEventListener('change', (e) => generateGraph(e.target.value));
+        })();
+    </script>
+</body>
+</html>
